@@ -1,0 +1,490 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Toprak Analiz Laboratuvarı</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Inter:wght@400;600;800&display=swap');
+
+        * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #020617;
+            color: #f8fafc;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Navbar */
+        .navbar {
+            height: 60px; background: rgba(2, 6, 23, 0.95); border-bottom: 2px solid #22c55e;
+            display: flex; justify-content: space-between; align-items: center; padding: 0 1.5rem;
+            z-index: 50; box-shadow: 0 4px 15px rgba(34, 197, 94, 0.1);
+        }
+        .navbar h1 { font-size: 1.3rem; font-family: 'Chakra Petch', sans-serif; color: #22c55e; letter-spacing: 2px; }
+        .nav-right { display: flex; align-items: center; gap: 1rem; }
+        
+        .sys-btn {
+            background: rgba(34, 197, 94, 0.1); border: 1px solid #22c55e; color: #22c55e;
+            padding: 0.4rem 0.8rem; border-radius: 6px; cursor: pointer; font-family: 'Chakra Petch', sans-serif; font-weight: bold;
+            transition: 0.2s; display: flex; align-items: center;
+        }
+        .sys-btn:hover { background: #22c55e; color: #000; }
+        .help-btn { width: 34px; height: 34px; border-radius: 50%; padding: 0; justify-content: center; font-size: 1.2rem; }
+
+        .time-display { font-size: 1.4rem; font-family: 'Chakra Petch', monospace; font-weight: 800; color: #fbbf24; margin-right: 1rem; }
+
+        /* Dashboard */
+        .dashboard { flex: 1; display: grid; grid-template-columns: 280px 1fr 300px; gap: 1rem; padding: 1rem; }
+
+        .panel { background: #0f172a; border: 1px solid #1e293b; border-radius: 12px; padding: 1.2rem; display: flex; flex-direction: column; position: relative; }
+        .panel-title { font-size: 0.9rem; color: #94a3b8; letter-spacing: 1px; margin-bottom: 1rem; font-family: 'Chakra Petch', sans-serif; border-bottom: 1px solid #334155; padding-bottom: 0.5rem; text-transform: uppercase; text-align: center; }
+
+        /* SOL: Meteoroloji & Tank */
+        .weather-box { background: #020617; border: 1px solid #334155; border-radius: 8px; padding: 1rem; text-align: center; margin-bottom: 1rem; }
+        .w-day { font-size: 0.8rem; color: #64748b; text-transform: uppercase; margin-bottom: 0.5rem; font-weight: bold; }
+        .w-icon { font-size: 3rem; margin-bottom: 0.5rem; filter: drop-shadow(0 0 10px rgba(255,255,255,0.2)); }
+        .w-name { font-size: 1.1rem; font-weight: bold; color: #f8fafc; }
+        .w-detail { font-family: 'Chakra Petch', monospace; font-size: 0.9rem; color: #94a3b8; margin-top: 0.5rem; }
+
+        .tank-container { background: #020617; border: 1px solid #0ea5e9; border-radius: 8px; padding: 1.5rem; text-align: center; margin-top: auto; box-shadow: 0 0 20px rgba(14, 165, 233, 0.1); }
+        .tank-title { font-size: 0.9rem; color: #0ea5e9; font-weight: bold; margin-bottom: 0.5rem; }
+        .tank-val { font-size: 3rem; font-family: 'Chakra Petch', monospace; color: #fff; text-shadow: 0 0 10px #0ea5e9; line-height: 1; }
+        .tank-bar { width: 100%; height: 10px; background: #1e293b; border-radius: 5px; margin-top: 1rem; overflow: hidden; }
+        .tank-fill { height: 100%; background: #0ea5e9; width: 100%; transition: 0.3s; }
+
+        /* ORTA: Tüpler */
+        .tubes-area { flex: 1; display: flex; justify-content: center; gap: 2rem; padding-top: 1rem; }
+        
+        .tube-col { display: flex; flex-direction: column; align-items: center; width: 140px; }
+        
+        .tube-title { font-family: 'Chakra Petch', sans-serif; font-size: 1.1rem; font-weight: bold; margin-bottom: 0.2rem; }
+        .tube-desc { font-size: 0.7rem; color: #94a3b8; text-align: center; margin-bottom: 1rem; height: 30px; }
+
+        .plant-icon { font-size: 3.5rem; margin-bottom: -10px; z-index: 10; transition: 0.3s; filter: drop-shadow(0 5px 5px rgba(0,0,0,0.5)); }
+        
+        .tube-glass { width: 100px; height: 250px; background: rgba(255,255,255,0.02); border: 3px solid #475569; border-top: none; border-radius: 0 0 20px 20px; position: relative; overflow: hidden; box-shadow: inset 0 0 15px rgba(0,0,0,0.5); }
+        
+        .soil-layer { position: absolute; bottom: 0; left: 0; width: 100%; height: 100%; }
+        .water-layer { position: absolute; bottom: 0; left: 0; width: 100%; height: 50%; background: rgba(14, 165, 233, 0.4); transition: height 0.5s cubic-bezier(0.4, 0, 0.2, 1); border-top: 2px solid rgba(14, 165, 233, 0.8); }
+        
+        /* İdeal Nem Çizgileri */
+        .ideal-line-top { position: absolute; bottom: 80%; width: 100%; border-top: 2px dashed #22c55e; z-index: 5; opacity: 0.5; }
+        .ideal-line-bot { position: absolute; bottom: 30%; width: 100%; border-top: 2px dashed #22c55e; z-index: 5; opacity: 0.5; }
+
+        .hp-bar-bg { width: 100px; height: 8px; background: #1e293b; border-radius: 4px; margin-top: 10px; overflow: hidden; }
+        .hp-fill { height: 100%; background: #22c55e; width: 100%; transition: 0.3s; }
+
+        .controls { display: flex; align-items: center; justify-content: space-between; width: 100%; margin-top: 15px; background: #020617; border: 1px solid #334155; border-radius: 8px; padding: 5px; }
+        .ctrl-btn { background: #1e293b; border: none; color: #fff; width: 30px; height: 30px; border-radius: 4px; cursor: pointer; font-weight: bold; font-size: 1.2rem; display: flex; align-items: center; justify-content: center; }
+        .ctrl-btn:hover { background: #38bdf8; color: #000; }
+        .ctrl-btn:active { transform: scale(0.9); }
+        .ctrl-val { font-family: 'Chakra Petch', monospace; font-size: 1.1rem; color: #38bdf8; font-weight: bold; width: 40px; text-align: center; }
+
+        /* SAĞ: Log ve Aksiyon */
+        .terminal { flex: 1; background: #000; border: 1px solid #334155; border-radius: 8px; padding: 1rem; overflow-y: auto; font-family: 'Chakra Petch', monospace; font-size: 0.8rem; color: #cbd5e1; display: flex; flex-direction: column; gap: 0.5rem; margin-bottom: 1rem; }
+        .log-l { border-left: 2px solid #475569; padding-left: 8px; line-height: 1.3; }
+        .log-l.err { border-color: #ef4444; color: #fca5a5; }
+        .log-l.ok { border-color: #10b981; color: #6ee7b7; }
+        .log-l.warn { border-color: #fbbf24; color: #fde047; }
+        .log-l.sys { border-color: #38bdf8; color: #bae6fd; }
+
+        .action-btn { width: 100%; padding: 1.2rem; background: linear-gradient(135deg, #16a34a, #15803d); border: none; border-radius: 8px; color: #fff; font-size: 1.1rem; font-family: 'Chakra Petch', sans-serif; font-weight: bold; cursor: pointer; transition: 0.3s; box-shadow: 0 10px 20px rgba(22, 163, 74, 0.2); }
+        .action-btn:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 15px 25px rgba(22, 163, 74, 0.4); }
+        .action-btn:disabled { background: #334155; color: #64748b; cursor: not-allowed; box-shadow: none; transform: none; }
+
+        /* Modals */
+        .modal { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.85); backdrop-filter: blur(5px); display: flex; justify-content: center; align-items: center; z-index: 100; opacity: 0; visibility: hidden; transition: 0.3s; }
+        .modal.show { opacity: 1; visibility: visible; }
+        .modal-content { background: #0f172a; border: 2px solid #22c55e; padding: 2rem; border-radius: 16px; text-align: center; max-width: 480px; position: relative; }
+        
+        .close-btn { position: absolute; top: 15px; right: 20px; background: transparent; border: none; color: #94a3b8; font-size: 1.5rem; cursor: pointer; transition: 0.2s; }
+        .close-btn:hover { color: #ef4444; transform: scale(1.2); }
+
+        .tut-slide { display: none; flex-direction: column; align-items: center; }
+        .tut-slide.active { display: flex; }
+        .tut-slide h3 { color: #22c55e; margin: 1rem 0 0.5rem; font-size: 1.4rem; font-family: 'Chakra Petch', sans-serif; }
+        .tut-slide p { color: #cbd5e1; font-size: 0.95rem; line-height: 1.5; margin: 0; }
+        
+        .nav-arrows { display: flex; justify-content: space-between; width: 100%; margin-top: 1.5rem; }
+        .arrow-btn { background: #1e293b; border: 1px solid #22c55e; color: #22c55e; padding: 0.6rem 1.2rem; border-radius: 6px; cursor: pointer; font-weight: bold; transition: 0.2s; }
+        .arrow-btn:hover { background: #22c55e; color: #000; }
+
+        .pwd-box { background: rgba(0,0,0,0.5); border: 2px dashed #22c55e; padding: 1rem; font-size: 2.5rem; letter-spacing: 5px; color: #22c55e; font-weight: bold; font-family: 'Chakra Petch', sans-serif; margin: 1.5rem 0; cursor: pointer; }
+        .pwd-box:hover { background: rgba(34, 197, 94, 0.1); }
+        
+        .restart-btn { background: transparent; border: 2px solid #ef4444; color: #ef4444; padding: 0.8rem 2rem; border-radius: 8px; font-weight: bold; font-family: 'Chakra Petch', sans-serif; font-size: 1.1rem; cursor: pointer; margin-top: 1rem; transition: 0.3s; }
+        .restart-btn:hover { background: #ef4444; color: #fff; }
+
+    </style>
+</head>
+<body>
+
+<div class="navbar">
+    <h1>TOPRAK ANALİZ LABORATUVARI</h1>
+    <div class="nav-right">
+        <div class="time-display">GÜN: <span id="valDay">1</span>/15</div>
+        <button class="sys-btn help-btn" onclick="openTutorial()">?</button>
+        <button id="fsBtn" class="sys-btn" onclick="toggleFS()">⛶ TAM EKRAN</button>
+    </div>
+</div>
+
+<div class="dashboard">
+    <div class="panel">
+        <h2 class="panel-title">HAVA VE KAYNAK</h2>
+        
+        <div class="weather-box" id="wBoxToday">
+            <div class="w-day">BUGÜN (GÜN <span id="wTodayNum">1</span>)</div>
+            <div class="w-icon" id="wTodayIcon">☀️</div>
+            <div class="w-name" id="wTodayName">Güneşli</div>
+            <div class="w-detail" id="wTodayDet">Buharlaşma: Yüksek</div>
+        </div>
+
+        <div class="weather-box" style="opacity: 0.6; border-color: #1e293b; padding: 0.5rem;" id="wBoxTom">
+            <div class="w-day" style="margin-bottom:0.2rem;">YARIN</div>
+            <div style="display:flex; align-items:center; justify-content:center; gap:10px;">
+                <div style="font-size:1.5rem;" id="wTomIcon">☁️</div>
+                <div style="font-size:0.9rem;" id="wTomName">Bulutlu</div>
+            </div>
+        </div>
+
+        <div class="tank-container">
+            <div class="tank-title">ANA SU DEPOSU</div>
+            <div class="tank-val" id="valTank">800<span style="font-size:1.5rem;">L</span></div>
+            <div class="tank-bar"><div class="tank-fill" id="fillTank"></div></div>
+        </div>
+    </div>
+
+    <div class="panel" style="background: rgba(2,6,23,0.8);">
+        <h2 class="panel-title" style="text-align: center; border:none;">EŞZAMANLI NUMUNE TESTİ</h2>
+        
+        <div class="tubes-area">
+            
+            <div class="tube-col">
+                <div class="tube-title" style="color: #d4b483;">KUMLU</div>
+                <div class="tube-desc">Suyu sızdırır.<br>Drenaj: Yüksek</div>
+                <div class="plant-icon" id="p1">🌿</div>
+                <div class="tube-glass">
+                    <div class="soil-layer" style="background: #d4b483;"></div>
+                    <div class="ideal-line-top"></div><div class="ideal-line-bot"></div>
+                    <div class="water-layer" id="w1" style="height: 50%;"></div>
+                </div>
+                <div class="hp-bar-bg"><div class="hp-fill" id="hp1"></div></div>
+                <div class="controls">
+                    <button class="ctrl-btn" onclick="addWater(0, -10)">-</button>
+                    <div class="ctrl-val" id="amt1">0</div>
+                    <button class="ctrl-btn" onclick="addWater(0, 10)">+</button>
+                </div>
+            </div>
+
+            <div class="tube-col">
+                <div class="tube-title" style="color: #fbbf24;">TINLI</div>
+                <div class="tube-desc">İdeal tarım toprağı.<br>Drenaj: Orta</div>
+                <div class="plant-icon" id="p2">🌿</div>
+                <div class="tube-glass">
+                    <div class="soil-layer" style="background: #3f2a20;"></div>
+                    <div class="ideal-line-top"></div><div class="ideal-line-bot"></div>
+                    <div class="water-layer" id="w2" style="height: 50%;"></div>
+                </div>
+                <div class="hp-bar-bg"><div class="hp-fill" id="hp2"></div></div>
+                <div class="controls">
+                    <button class="ctrl-btn" onclick="addWater(1, -10)">-</button>
+                    <div class="ctrl-val" id="amt2">0</div>
+                    <button class="ctrl-btn" onclick="addWater(1, 10)">+</button>
+                </div>
+            </div>
+
+            <div class="tube-col">
+                <div class="tube-title" style="color: #ef4444;">KİLLİ</div>
+                <div class="tube-desc">Suyu hapseder.<br>Drenaj: Düşük</div>
+                <div class="plant-icon" id="p3">🌿</div>
+                <div class="tube-glass">
+                    <div class="soil-layer" style="background: #9b3f19;"></div>
+                    <div class="ideal-line-top"></div><div class="ideal-line-bot"></div>
+                    <div class="water-layer" id="w3" style="height: 50%;"></div>
+                </div>
+                <div class="hp-bar-bg"><div class="hp-fill" id="hp3"></div></div>
+                <div class="controls">
+                    <button class="ctrl-btn" onclick="addWater(2, -10)">-</button>
+                    <div class="ctrl-val" id="amt3">0</div>
+                    <button class="ctrl-btn" onclick="addWater(2, 10)">+</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <div class="panel">
+        <h2 class="panel-title">SİSTEM PROTOKOLÜ</h2>
+        
+        <div class="terminal" id="logTerminal">
+            <div class="log-l sys">> Laboratuvar aktif. 15 günlük analiz başladı.</div>
+            <div class="log-l">> Hedef: Hiçbir bitkiyi öldürmeden 15. güne ulaş.</div>
+        </div>
+
+        <button class="action-btn" id="btnNext" onclick="endDay()">SULAMA YAP & GÜNÜ BİTİR ➔</button>
+    </div>
+</div>
+
+<div class="modal show" id="tutorialModal">
+    <div class="modal-content">
+        <button class="close-btn" onclick="closeTutorial()">✖</button>
+        
+        <div class="tut-slide active" id="ts-1">
+            <div style="font-size: 3.5rem;">🧪</div>
+            <h3>Karşılaştırmalı Analiz</h3>
+            <p>Aynı anda 3 farklı toprağı yöneteceksin! Her gün <strong>800 Litrelik</strong> ortak depondan tüplere ne kadar su vereceğini altlarındaki <strong>(+/-)</strong> butonlarıyla ayarla.</p>
+            <div class="nav-arrows">
+                <div></div><button class="arrow-btn" onclick="switchSlide(2)">İleri ➔</button>
+            </div>
+        </div>
+        
+        <div class="tut-slide" id="ts-2">
+            <div style="font-size: 3.5rem;">📊</div>
+            <h3>Toprak Matematiği</h3>
+            <p><strong>Kumlu:</strong> Suyu tutamaz, her gün çok su ister.<br><strong>Killi:</strong> Suyu bırakmaz, çok su verirsen bitkiyi boğar.<br><strong>Tınlı:</strong> İkisi arasında dengelidir.</p>
+            <div class="nav-arrows">
+                <button class="arrow-btn" onclick="switchSlide(1)">🡄 Geri</button>
+                <button class="arrow-btn" onclick="switchSlide(3)">İleri ➔</button>
+            </div>
+        </div>
+
+        <div class="tut-slide" id="ts-3">
+            <div style="font-size: 3.5rem;">🌦️</div>
+            <h3>Meteorolojiyi İzle</h3>
+            <p>Eğer yarın <strong>Yağmur</strong> yağacaksa bugün su vermene gerek kalmayabilir. Tüplerdeki nemi iki kesik yeşil çizgi (<strong>%30 - %80</strong>) arasında tutarsan bitkiler yaşar. Başarılar!</p>
+            <div class="nav-arrows">
+                <button class="arrow-btn" onclick="switchSlide(2)">🡄 Geri</button>
+                <button class="arrow-btn" style="background:#22c55e; color:#000; border:none;" onclick="closeTutorial()">Anladım</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal" id="resultModal">
+    <div class="modal-content" id="resBox">
+        <button class="close-btn" onclick="closeResult()">✖</button>
+        <div id="resIcon" style="font-size: 4rem; margin-bottom: 1rem;"></div>
+        <h2 id="resTitle" style="color: #fff; margin-bottom: 1rem; font-family: 'Chakra Petch', sans-serif;">-</h2>
+        <p id="resDesc" style="color: #94a3b8; font-size: 1rem; line-height: 1.5; margin-bottom: 1.5rem;"></p>
+        
+        <div id="pwdSection" style="display:none;">
+            <div class="pwd-box" onclick="navigator.clipboard.writeText('toprak'); alert('Kopyalandı!');">toprak</div>
+        </div>
+
+        <button class="restart-btn" id="btnRestart" onclick="location.reload()">Deneyi Sıfırla</button>
+    </div>
+</div>
+
+<script>
+    // UI Setup
+    function toggleFS() {
+        const btn = document.getElementById('fsBtn');
+        if (!document.fullscreenElement) { document.documentElement.requestFullscreen().catch(()=>{}); btn.innerHTML = "✖ ÇIKIŞ"; } 
+        else { if (document.exitFullscreen) { document.exitFullscreen(); btn.innerHTML = "⛶ TAM EKRAN"; } }
+    }
+    document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) document.getElementById('fsBtn').innerHTML = "⛶ TAM EKRAN"; });
+
+    function closeTutorial() { document.getElementById('tutorialModal').classList.remove('show'); }
+    function openTutorial() { document.getElementById('tutorialModal').classList.add('show'); switchSlide(1); }
+    function closeResult() { document.getElementById('resultModal').classList.remove('show'); }
+    function switchSlide(num) {
+        document.querySelectorAll('.tut-slide').forEach(s => s.classList.remove('active'));
+        document.getElementById('ts-' + num).classList.add('active');
+    }
+
+    function log(text, type = '') {
+        const term = document.getElementById('logTerminal');
+        const entry = document.createElement('div');
+        entry.className = `log-l ${type}`;
+        entry.innerText = `> ${text}`;
+        term.appendChild(entry);
+        term.scrollTop = term.scrollHeight;
+    }
+
+    // Game Database
+    const weatherData = [
+        { i: '☀️', n: 'Güneşli', evap: 15, rain: 0, c: '#fbbf24' },  // 1
+        { i: '☀️', n: 'Güneşli', evap: 15, rain: 0, c: '#fbbf24' },  // 2
+        { i: '🔥', n: 'Aşırı Sıcak', evap: 25, rain: 0, c: '#ef4444' }, // 3
+        { i: '☁️', n: 'Bulutlu', evap: 5, rain: 0, c: '#94a3b8' },    // 4
+        { i: '🌧️', n: 'Sağanak', evap: 0, rain: 30, c: '#38bdf8' },   // 5
+        { i: '☀️', n: 'Güneşli', evap: 15, rain: 0, c: '#fbbf24' },  // 6
+        { i: '🔥', n: 'Aşırı Sıcak', evap: 25, rain: 0, c: '#ef4444' }, // 7
+        { i: '🔥', n: 'Aşırı Sıcak', evap: 25, rain: 0, c: '#ef4444' }, // 8
+        { i: '☁️', n: 'Bulutlu', evap: 5, rain: 0, c: '#94a3b8' },    // 9
+        { i: '🌧️', n: 'Sağanak', evap: 0, rain: 30, c: '#38bdf8' },   // 10
+        { i: '🌧️', n: 'Sağanak', evap: 0, rain: 30, c: '#38bdf8' },   // 11
+        { i: '☀️', n: 'Güneşli', evap: 15, rain: 0, c: '#fbbf24' },  // 12
+        { i: '☁️', n: 'Bulutlu', evap: 5, rain: 0, c: '#94a3b8' },    // 13
+        { i: '🔥', n: 'Aşırı Sıcak', evap: 25, rain: 0, c: '#ef4444' }, // 14
+        { i: '☀️', n: 'Güneşli', evap: 15, rain: 0, c: '#fbbf24' }   // 15
+    ];
+
+    let state = {
+        day: 1, maxDay: 15,
+        tank: 800, maxTank: 800,
+        pots: [
+            { name: 'Kumlu', drain: 20, moist: 50, hp: 100, pending: 0 },
+            { name: 'Tınlı', drain: 10, moist: 50, hp: 100, pending: 0 },
+            { name: 'Killi', drain: 2, moist: 50, hp: 100, pending: 0 }
+        ]
+    };
+
+    function addWater(potIdx, amt) {
+        let pot = state.pots[potIdx];
+        
+        if (amt > 0 && state.tank >= amt) {
+            pot.pending += amt;
+            state.tank -= amt;
+        } else if (amt < 0 && pot.pending >= Math.abs(amt)) {
+            pot.pending += amt;
+            state.tank += Math.abs(amt);
+        }
+        
+        updateUI();
+    }
+
+    function loadWeather() {
+        let wToday = weatherData[state.day - 1];
+        document.getElementById('wTodayNum').innerText = state.day;
+        document.getElementById('wTodayIcon').innerText = wToday.i;
+        document.getElementById('wTodayName').innerText = wToday.n;
+        document.getElementById('wTodayName').style.color = wToday.c;
+        document.getElementById('wBoxToday').style.borderColor = wToday.c;
+        
+        if(wToday.rain > 0) document.getElementById('wTodayDet').innerText = `Yağış Bekleniyor (+${wToday.rain})`;
+        else document.getElementById('wTodayDet').innerText = `Buharlaşma Kaybı: -${wToday.evap}`;
+
+        if(state.day < state.maxDay) {
+            let wTom = weatherData[state.day];
+            document.getElementById('wTomIcon').innerText = wTom.i;
+            document.getElementById('wTomName').innerText = wTom.n;
+            document.getElementById('wTomName').style.color = wTom.c;
+        } else {
+            document.getElementById('wBoxTom').style.display = 'none';
+        }
+    }
+
+    function endDay() {
+        document.getElementById('btnNext').disabled = true;
+        let w = weatherData[state.day - 1];
+        
+        let logMsg = `Gün ${state.day} Sonu: `;
+        if (w.rain > 0) logMsg += `Doğal yağış (+${w.rain}). `;
+
+        let anyDied = false;
+        let deadName = "";
+
+        state.pots.forEach((p, idx) => {
+            // Apply pending water + rain - evap - drain
+            p.moist += p.pending;
+            p.moist += w.rain;
+            p.moist -= w.evap;
+            p.moist -= p.drain;
+            
+            p.pending = 0; // Reset for next day
+            
+            // Bounds
+            p.moist = Math.max(0, Math.min(100, p.moist));
+
+            // Health Logic
+            if (p.moist < 30) {
+                p.hp -= 20; // Drying
+                log(`${p.name} kuruyor! Nem %${Math.floor(p.moist)}`, 'warn');
+            } else if (p.moist > 80) {
+                p.hp -= 20; // Drowning
+                log(`${p.name} boğuluyor! Nem %${Math.floor(p.moist)}`, 'warn');
+            } else {
+                p.hp = Math.min(100, p.hp + 10); // Recover
+            }
+
+            if (p.hp <= 0) {
+                anyDied = true;
+                deadName = p.name;
+            }
+        });
+
+        log(logMsg, 'sys');
+        updateUI();
+
+        setTimeout(() => {
+            if (anyDied) {
+                showResult(false, "BİTKİ ÖLDÜ", `${deadName} toprak numunesindeki bitkiyi yaşatamadın. İlgili toprağın drenaj kapasitesini yanlış hesapladın.`);
+                return;
+            }
+
+            if (state.day === state.maxDay) {
+                showResult(true, "DENEY BAŞARILI", "Mükemmel! 3 farklı toprak tipinin özelliklerini harika analiz ettin. Suyu tasarruflu kullandın ve tüm bitkileri 15 gün yaşattın.");
+                return;
+            }
+
+            state.day++;
+            document.getElementById('valDay').innerText = state.day;
+            loadWeather();
+            document.getElementById('btnNext').disabled = false;
+        }, 800);
+    }
+
+    function updateUI() {
+        // Tank
+        document.getElementById('valTank').innerHTML = `${state.tank}<span style="font-size:1.5rem;">L</span>`;
+        document.getElementById('fillTank').style.width = (state.tank / state.maxTank) * 100 + '%';
+        
+        // Pots
+        state.pots.forEach((p, idx) => {
+            let num = idx + 1;
+            document.getElementById(`amt${num}`).innerText = p.pending;
+            
+            // Water Visual (Includes pending to show prediction)
+            let predictedMoist = Math.max(0, Math.min(100, p.moist + p.pending));
+            document.getElementById(`w${num}`).style.height = predictedMoist + '%';
+            
+            // Color warning for prediction
+            let isDanger = predictedMoist < 30 || predictedMoist > 80;
+            document.getElementById(`w${num}`).style.backgroundColor = isDanger ? 'rgba(239, 68, 68, 0.5)' : 'rgba(14, 165, 233, 0.4)';
+            document.getElementById(`w${num}`).style.borderTopColor = isDanger ? '#ef4444' : 'rgba(14, 165, 233, 0.8)';
+
+            // HP
+            document.getElementById(`hp${num}`).style.width = p.hp + '%';
+            document.getElementById(`hp${num}`).style.backgroundColor = p.hp > 40 ? '#22c55e' : '#ef4444';
+
+            // Emoji
+            let icon = document.getElementById(`p${num}`);
+            if (p.hp <= 0) { icon.innerText = '💀'; icon.style.filter = 'sepia(1)'; }
+            else if (p.hp < 40) { icon.innerText = '🥀'; icon.style.filter = 'sepia(1)'; }
+            else { icon.innerText = '🌿'; icon.style.filter = 'none'; }
+        });
+    }
+
+    function showResult(isWin, title, desc) {
+        const m = document.getElementById('resultModal');
+        const box = document.getElementById('resBox');
+        
+        document.getElementById('resIcon').innerText = isWin ? '🏆' : '💥';
+        document.getElementById('resTitle').innerText = title;
+        document.getElementById('resDesc').innerText = desc;
+        
+        if(isWin) {
+            box.style.borderColor = '#22c55e';
+            document.getElementById('pwdSection').style.display = 'block';
+            document.getElementById('btnRestart').style.display = 'none';
+        } else {
+            box.style.borderColor = '#ef4444';
+            document.getElementById('pwdSection').style.display = 'none';
+            document.getElementById('btnRestart').style.display = 'inline-block';
+        }
+        m.classList.add('show');
+    }
+
+    // Init
+    loadWeather();
+    updateUI();
+</script>
+
+</body>
+</html>
